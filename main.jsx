@@ -1,0 +1,736 @@
+import React, { useState as state, useRef, useEffect } from "react";
+import { createRoot } from "react-dom/client";
+import {
+  CircleHelp,
+  History,
+  FilePlus2,
+  ShieldCheck,
+  ClipboardList,
+  FileText,
+  ClipboardPaste,
+  X,
+  Sparkles,
+  ArrowRight,
+  ArrowLeft,
+  FlaskConical,
+  Trash2,
+  Download,
+  RotateCcw,
+  Check,
+  CircleAlert,
+  LoaderCircle,
+  Sun,
+  Moon,
+} from "lucide-react";
+import "@fontsource-variable/inter";
+import "@fontsource-variable/manrope";
+import "./style.css";
+import {
+  sample,
+  draft,
+  revision,
+  requirements,
+  passages,
+  evaluate,
+} from "./engine.mjs";
+import { read } from "./read.js";
+
+function Art({ purple }) {
+  const c = purple ? "#8554f8" : "#3478ff",
+    id = purple ? "p" : "b";
+  return (
+    <svg width="106" height="92" viewBox="0 0 106 92" aria-hidden="true">
+      <defs>
+        <linearGradient id={id} x2=".4" y2="1">
+          <stop stopColor="white" />
+          <stop offset="1" stopColor={purple ? "#ece6ff" : "#e0ecff"} />
+        </linearGradient>
+      </defs>
+      <ellipse cx="53" cy="82" rx="34" ry="4" fill={c} opacity=".1" />
+      <g transform="rotate(-14 50 48)">
+        <rect
+          x="24"
+          y="13"
+          width="48"
+          height="64"
+          rx="7"
+          fill={c}
+          opacity=".24"
+        />
+        <rect
+          x="24"
+          y="13"
+          width="48"
+          height="64"
+          rx="7"
+          stroke={c}
+          strokeOpacity=".4"
+          fill="none"
+        />
+      </g>
+      <g transform="rotate(8 53 48)">
+        <path
+          d="M35 78q-6 0-6-6V17q0-6 6-6h30l15 15v46q0 6-6 6Z"
+          fill={"url(#" + id + ")"}
+          stroke={c}
+          strokeOpacity=".65"
+          strokeWidth="1.5"
+        />
+        <path d="M65 11v10q0 5 5 5h10" fill={c} opacity=".45" />
+        {[34, 47, 60].map((y, i) => (
+          <g key={y} stroke={c} strokeLinecap="round" strokeWidth="3.3">
+            <path
+              d={
+                "M" +
+                (purple ? 39 : 50) +
+                " " +
+                y +
+                "h" +
+                (purple ? (i === 2 ? 19 : 30) : 19)
+              }
+              opacity=".55"
+            />
+            {!purple && (
+              <path
+                d={"M37 " + y + "l2.5 2.5 5-6"}
+                strokeWidth="2.2"
+                fill="none"
+              />
+            )}
+          </g>
+        ))}
+      </g>
+      <circle cx="78" cy="68" r="14" fill={c} stroke="white" strokeWidth="2" />
+      <path
+        d="M78 74V62m-5 5 5-5 5 5"
+        stroke="white"
+        strokeWidth="2.3"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        fill="none"
+      />
+      <path
+        fill={c}
+        opacity=".65"
+        d="M10 27q1 6 6 7-5 1-6 7-1-6-6-7 5-1 6-7M94 34q1 5 5 6-4 1-5 6-1-5-5-6 4-1 5-6"
+      />
+      <circle cx="11" cy="58" r="2" fill={c} opacity=".35" />
+    </svg>
+  );
+}
+function Upload({ right = false, value, set, error, lock }) {
+  const [paste, P] = state(false),
+    [drag, D] = state(false),
+    [reading, R] = state(false);
+  useEffect(() => {
+    if (!value || !value.pasted) P(false);
+  }, [value]);
+  const input = useRef(),
+    title = right ? "Your assignment" : "Assignment rubric",
+    Icon = right ? FileText : ClipboardList;
+  async function load(f) {
+    if (!f || reading || lock) return;
+    R(true);
+    error("");
+    try {
+      set(await read(f));
+      P(false);
+    } catch (e) {
+      error(e.message);
+    } finally {
+      R(false);
+    }
+  }
+  return (
+    <section className={"card " + (right ? "purple" : "")}>
+      <div className="row">
+        <span className="badge">
+          <Icon size={21} />
+        </span>
+        <h2>{title}</h2>
+        <button
+          disabled={lock || reading}
+          className="sub"
+          onClick={() => P(!paste)}
+        >
+          {paste ? <FilePlus2 /> : <ClipboardPaste />}
+          {paste ? "Upload file" : value ? "Edit text" : "Paste text"}
+        </button>
+      </div>
+      <input
+        ref={input}
+        hidden
+        type="file"
+        accept=".pdf,.docx,.txt"
+        onChange={(e) => {
+          load(e.target.files[0]);
+          e.target.value = "";
+        }}
+      />
+      {paste ? (
+        <textarea
+          autoFocus
+          disabled={lock}
+          aria-label={title}
+          placeholder={
+            "Paste " +
+            (right
+              ? "your assignment"
+              : "the grading criteria or instructions") +
+            " here…"
+          }
+          value={value?.text || ""}
+          onChange={(e) =>
+            set({
+              name: right ? "Pasted assignment" : "Pasted rubric",
+              pasted: true,
+              text: e.target.value,
+            })
+          }
+        />
+      ) : (
+        <div
+          className={"drop " + (drag ? "drag" : "")}
+          onDragOver={(e) => {
+            e.preventDefault();
+            D(true);
+          }}
+          onDragLeave={() => D(false)}
+          onDrop={(e) => {
+            e.preventDefault();
+            D(false);
+            load(e.dataTransfer.files[0]);
+          }}
+        >
+          <button
+            disabled={lock || reading}
+            onClick={() => input.current.click()}
+            aria-label={"Upload " + title}
+          >
+            {reading ? (
+              <LoaderCircle className="spin" />
+            ) : value?.text.trim() ? (
+              <span className="done">
+                <Check />
+              </span>
+            ) : (
+              <Art purple={right} />
+            )}
+            <strong>
+              {reading ? (
+                "Reading document…"
+              ) : value?.text.trim() ? (
+                value.name
+              ) : (
+                <>
+                  Drop {right ? "assignment" : "rubric"} here or <b>browse</b>
+                </>
+              )}
+            </strong>
+            <small>
+              {value?.text.trim()
+                ? value.text.trim().split(/\s+/).length +
+                  " words · Click to replace"
+                : "PDF, DOCX, or TXT · Up to 10 MB"}
+            </small>
+          </button>
+          {value && !lock && (
+            <button
+              className="remove"
+              aria-label={"Remove " + title}
+              onClick={() => set(null)}
+            >
+              <X />
+            </button>
+          )}
+        </div>
+      )}
+    </section>
+  );
+}
+function Modal({ close, children }) {
+  const ref = useRef();
+  useEffect(() => {
+    ref.current.showModal();
+  }, []);
+  return (
+    <dialog
+      ref={ref}
+      onCancel={close}
+      onClick={(e) => {
+        if (e.target === ref.currentTarget) close();
+      }}
+    >
+      <article>
+        <button className="remove" aria-label="Close" onClick={close}>
+          <X />
+        </button>
+        {children}
+      </article>
+    </dialog>
+  );
+}
+function Report({ data, revise, back, update }) {
+  const { rows, words, score, prev, doc, ai } = data;
+  const [filter, F] = state("All"),
+    [index, I] = state(0);
+  const parts = passages(doc.text),
+    row = rows[index],
+    mark = useRef();
+  useEffect(() => {
+    const el = mark.current;
+    if (el) el.parentNode.scrollTop = el.offsetTop - 80;
+  }, [index]);
+
+  function toggle() {
+    const changed = rows.map((r, i) =>
+      i !== index
+        ? r
+        : r.manual
+          ? { ...r, status: r.manual, manual: null }
+          : { ...r, manual: r.status, status: "Passed" },
+    );
+    F("All");
+    update({
+      ...data,
+      rows: changed,
+      score: Math.round(
+        (100 * changed.filter((r) => r.status === "Passed").length) /
+          rows.length,
+      ),
+    });
+  }
+  return (
+    <div className="report">
+      <div className="row tools">
+        <button onClick={back}>
+          <ArrowLeft />
+          Back
+        </button>
+        <button onClick={() => window.print()}>
+          <Download />
+          Export PDF
+        </button>
+        <button className="primary" onClick={revise}>
+          <RotateCcw />
+          Check revision
+        </button>
+      </div>
+      <section className="card row summary">
+        <div className="ring" style={{ "--score": score + "%" }}>
+          <b>{score}%</b>
+        </div>
+        <div>
+          <h2>{doc.name}</h2>
+          <p>
+            {words} words ·{" "}
+            {ai
+              ? "MiniLM semantic matching"
+              : "Keyword fallback · AI unavailable"}
+          </p>
+          <small>
+            Readiness measures completed checks, including your confirmations.
+          </small>
+          {prev && (
+            <p>
+              Previous readiness {prev.score}% ·{" "}
+              {score - prev.score >= 0 ? "+" : ""}
+              {score - prev.score} points
+            </p>
+          )}
+        </div>
+      </section>
+      <div className="grid">
+        <section className="card">
+          <div className="filters">
+            {["All", "Passed", "Review", "Missing"].map((f) => (
+              <button
+                key={f}
+                className={filter === f ? "active" : ""}
+                onClick={() => {
+                  F(f);
+                  I(
+                    Math.max(
+                      0,
+                      rows.findIndex((r) => f === "All" || r.status === f),
+                    ),
+                  );
+                }}
+              >
+                {f} {rows.filter((r) => f === "All" || r.status === f).length}
+              </button>
+            ))}
+          </div>
+          {rows.map((r, i) => (
+            <button
+              key={i}
+              hidden={filter !== "All" && r.status !== filter}
+              className={"criterion " + (index === i ? "chosen" : "")}
+              onClick={() => I(i)}
+            >
+              <small className={r.status}>
+                {prev && prev.rows[i]?.status !== r.status
+                  ? prev.rows[i].status + " → "
+                  : ""}
+                {r.status}
+                {r.manual ? " · confirmed by you" : ""}
+              </small>
+              {r.q}
+              <span className="print">
+                {r.detail} {r.index >= 0 && parts[r.index].t}
+              </span>
+            </button>
+          ))}
+          {!rows.some((r) => filter === "All" || r.status === filter) && (
+            <p>No checks in this category.</p>
+          )}
+        </section>
+        <section className="card evidence">
+          <h2>Evidence</h2>
+          <h3>{row.q}</h3>
+          <p>{row.detail}</p>
+          {(row.manual || row.status !== "Passed") && (
+            <button className="confirm" onClick={toggle}>
+              <Check />
+              {row.manual ? "Undo confirmation" : "I verified this requirement"}
+            </button>
+          )}
+          <small>
+            {row.index >= 0
+              ? doc.name.endsWith(".pdf")
+                ? "Page " + parts[row.index].page
+                : "Passage " + (row.index + 1)
+              : "Extracted document"}
+          </small>
+          <div className="paper" key={index}>
+            {parts.map(({ t }, i) => (
+              <p key={i}>{row.index === i ? <mark ref={mark}>{t}</mark> : t}</p>
+            ))}
+          </div>
+        </section>
+      </div>
+    </div>
+  );
+}
+function history() {
+  try {
+    return JSON.parse(localStorage.getItem("checks") || "[]");
+  } catch {
+    return [];
+  }
+}
+function App() {
+  const [rubric, A] = state(null),
+    [doc, B] = state(null),
+    [data, S] = state(null),
+    [prev, V] = state(null),
+    [busy, L] = state(""),
+    [err, E] = state(""),
+    [modal, M] = state(""),
+    [hist, H] = state(history),
+    [dark, T] = state(false),
+    [save, W] = state(false);
+  function reset() {
+    A(null);
+    B(null);
+    V(null);
+    S(null);
+    E("");
+    M("");
+  }
+  function remember(items) {
+    try {
+      localStorage.setItem("checks", JSON.stringify(items));
+      H(items);
+    } catch {
+      E("Report could not be saved. Clear some history and try again.");
+    }
+  }
+  async function check(a, b) {
+    E("");
+    if (!a?.text.trim() || !b?.text.trim())
+      return E("Add both your rubric and assignment to run a check.");
+    const req = requirements(a.text),
+      parts = passages(b.text);
+    if (
+      !req.length ||
+      !parts.length ||
+      req.length > 80 ||
+      parts.length > 400 ||
+      a.text.length > 16000
+    )
+      return E(
+        "Use 1–80 criteria (up to 16,000 characters) and 1–400 assignment passages. Try pasting a smaller section.",
+      );
+    L("Loading local AI…");
+    try {
+      let vec;
+      try {
+        vec = await (
+          await import("./local.js")
+        ).embed([...req, ...parts.map((x) => x.t)], L);
+      } catch (e) {
+        console.warn(e);
+      }
+      const next = {
+        ...evaluate(b, req, parts, vec),
+        doc: b,
+        rubric: a,
+        ai: !!vec,
+        date: Date.now(),
+        prev: prev ? { score: prev.score, rows: prev.rows } : null,
+      };
+      S(next);
+      if (save) remember([next, ...hist].slice(0, 8));
+      window.scrollTo(0, 0);
+    } catch (e) {
+      E(e.message);
+    } finally {
+      L("");
+    }
+  }
+  return (
+    <div className={dark ? "app dark" : "app"}>
+      <header>
+        <nav>
+          <button className="brand" disabled={!!busy} onClick={reset}>
+            <img src="/logo.svg" />
+            SubmitCheck
+          </button>
+          <div className="navgroup">
+            <button
+              disabled={!!busy}
+              className={modal !== "history" ? "selected" : ""}
+              onClick={reset}
+            >
+              <FilePlus2 />
+              New check
+            </button>
+            <button disabled={!!busy} onClick={() => M("history")}>
+              <History />
+              History
+            </button>
+          </div>
+          <button className="help" onClick={() => M("help")}>
+            <CircleHelp />
+            <span>How it works</span>
+          </button>
+          <button
+            className="theme"
+            aria-label="Toggle theme"
+            onClick={() => T(!dark)}
+          >
+            {dark ? <Sun /> : <Moon />}
+          </button>
+        </nav>
+      </header>
+      <main>
+        {err && (
+          <div role="alert">
+            <CircleAlert />
+            {err}
+            <button onClick={() => E("")}>
+              <X />
+            </button>
+          </div>
+        )}
+        {data ? (
+          <Report
+            key={data.date}
+            data={data}
+            update={(item) => {
+              S(item);
+              if (hist.some((h) => h.date === item.date))
+                remember(hist.map((h) => (h.date === item.date ? item : h)));
+            }}
+            back={() => {
+              S(null);
+              A(data.rubric);
+              B(data.doc);
+              V(null);
+            }}
+            revise={() => {
+              A(data.rubric);
+              B(null);
+              V(data);
+              S(null);
+              window.scrollTo(0, 0);
+            }}
+          />
+        ) : (
+          <>
+            <div className="intro">
+              <div className="eyebrow">
+                <Sparkles />
+                AI-powered assignment checker
+              </div>
+              <h1>
+                {prev ? "Check your " : "Check before you "}
+                <em>{prev ? "revision." : "submit."}</em>
+              </h1>
+              <p>
+                {prev
+                  ? "Use the same rubric to see what changed since your last check."
+                  : "Compare your assignment against the rubric and catch missing requirements."}
+              </p>
+              <svg className="plane" viewBox="0 0 210 145" fill="none">
+                <path
+                  d="M4 131C105 136 120 54 79 68S88 142 157 52"
+                  stroke="#91afff"
+                  strokeDasharray="5 6"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                />
+                <path
+                  d="M118 32 200 5l-28 74-19-24-13 11 2-22Z"
+                  fill="#a6c5ff"
+                />
+                <path d="m142 44 58-39-48 48-12 13Z" fill="#3262ee" />
+                <path d="M151 51 200 5l-28 74Z" fill="#648dff" />
+              </svg>
+            </div>
+            <div className="grid">
+              {prev ? (
+                <section className="card">
+                  <h2>Original rubric</h2>
+                  <p>{rubric.name}</p>
+                  <p>
+                    {prev.rows.length} requirements · {prev.score}% passed
+                  </p>
+                  <button
+                    onClick={() => {
+                      S(prev);
+                      V(null);
+                    }}
+                    disabled={!!busy}
+                  >
+                    <ArrowLeft />
+                    Return to report
+                  </button>
+                </section>
+              ) : (
+                <Upload {...{ value: rubric, set: A, error: E, lock: busy }} />
+              )}
+              <Upload right value={doc} set={B} error={E} lock={busy} />
+            </div>
+            <div className="actions">
+              <button
+                className="primary run"
+                disabled={!!busy}
+                onClick={() => check(rubric, doc)}
+              >
+                {busy ? (
+                  <>
+                    <LoaderCircle className="spin" />
+                    {busy}
+                  </>
+                ) : (
+                  <>
+                    <Sparkles />
+                    {prev ? "Compare revision" : "Check assignment"}
+                    <ArrowRight />
+                  </>
+                )}
+              </button>
+              {!busy && (!prev || prev.doc.name === draft.name) && (
+                <button
+                  className="example"
+                  onClick={() => {
+                    if (!prev) A(sample);
+                    B(prev ? revision : draft);
+                    E("");
+                  }}
+                >
+                  <FlaskConical />
+                  {prev ? "Load sample revision" : "Try a sample assignment"}
+                </button>
+              )}
+            </div>
+          </>
+        )}
+        <footer>
+          <ShieldCheck />
+          Files are processed on this device.
+          <button onClick={() => M("privacy")}>
+            {save ? "History on" : "Privacy settings"}
+          </button>
+        </footer>
+      </main>
+      {modal && (
+        <Modal key={modal} close={() => M("")}>
+          {modal === "help" ? (
+            <>
+              <h2>How it works</h2>
+              <h3>1. Add the rubric</h3>
+              <p>
+                Use one requirement per line. For PDFs with tables or wrapped
+                lines, edit the extracted text first.
+              </p>
+              <h3>2. Add your work</h3>
+              <p>
+                Upload a text-based PDF, DOCX or TXT, or paste your draft. Scans
+                and images aren’t read.
+              </p>
+              <h3>3. Check the evidence</h3>
+              <p>
+                MiniLM ranks passages by meaning. Rules check counts and
+                headings. Review possible matches manually. A missing match may
+                still be present. Check a revision to compare results.
+              </p>
+            </>
+          ) : modal === "privacy" ? (
+            <>
+              <h2>Privacy settings</h2>
+              <p>
+                Files stay in this browser. Model files load from this site.
+                History is off by default.
+              </p>
+              <label>
+                <input
+                  type="checkbox"
+                  checked={save}
+                  onChange={(e) => W(e.target.checked)}
+                />{" "}
+                Save future checks during this session
+              </label>
+              <p>
+                Up to eight reports including document text stay in this browser
+                until removed or replaced. Avoid saving on shared devices.
+                Turning this off keeps existing reports.
+              </p>
+            </>
+          ) : (
+            <>
+              <h2>History</h2>
+              {hist.length === 0 && <p>No saved checks yet.</p>}
+              <button className="example" onClick={() => M("privacy")}>
+                Privacy settings
+              </button>
+              {hist.map((h, i) => (
+                <div className="row item" key={h.date}>
+                  <button
+                    onClick={() => {
+                      S(h);
+                      M("");
+                      E("");
+                    }}
+                  >
+                    {h.doc.name} · {h.score}%<br />
+                    {new Date(h.date).toLocaleString()}
+                  </button>
+                  <button
+                    aria-label="Delete report"
+                    onClick={() => remember(hist.filter((x) => x !== h))}
+                  >
+                    <Trash2 />
+                  </button>
+                </div>
+              ))}
+            </>
+          )}
+        </Modal>
+      )}
+    </div>
+  );
+}
+createRoot(document.getElementById("root")).render(<App />);

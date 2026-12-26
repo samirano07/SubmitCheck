@@ -1,0 +1,27 @@
+{
+  "name": "submitcheck",
+  "version": "1.0.0",
+  "description": "Check student work against a rubric with in-browser semantic retrieval.",
+  "scripts": {
+    "test": "node --test",
+    "build": "vite build",
+    "dev": "vite",
+    "preview": "vite preview"
+  },
+  "keywords": [],
+  "author": "",
+  "type": "module",
+  "dependencies": {
+    "@fontsource-variable/inter": "^6.0.0",
+    "@fontsource-variable/manrope": "^6.0.0",
+    "@huggingface/transformers": "^3.8.1",
+    "lucide-react": "^1.96.0",
+    "mammoth": "^1.13.1",
+    "pdfjs-dist": "^5.7.284",
+    "playwright-core": "^1.66.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "vite": "^7.3.8"
+  },
+  "private": true
+}
