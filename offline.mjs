@@ -6,6 +6,7 @@ const files = [
     .filter((n) => !n.endsWith(".wasm"))
     .map((n) => "/assets/" + n),
   "/logo.svg",
+  ...readdirSync("dist/ocr").map((n) => "/ocr/" + n),
   "/model/config.json",
   "/model/tokenizer.json",
   "/model/tokenizer_config.json",
@@ -26,4 +27,3 @@ if(event.request.method!=='GET'||url.origin!==location.origin||!FILES.includes(u
 event.respondWith(caches.open(CACHE).then(async cache=>(await cache.match(event.request,{ignoreVary:true}))||fetch(event.request)))
 })`,
 );
-

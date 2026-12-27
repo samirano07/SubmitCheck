@@ -6,7 +6,9 @@
     "test": "node --test",
     "build": "vite build && node offline.mjs",
     "dev": "vite",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "predev": "node prepare-ocr.mjs",
+    "prebuild": "node prepare-ocr.mjs"
   },
   "keywords": [],
   "author": "",
@@ -16,12 +18,15 @@
     "@fontsource-variable/manrope": "^6.0.0",
     "@huggingface/transformers": "^3.8.1",
     "@supabase/supabase-js": "^2.121.0",
+    "@tesseract.js-data/eng": "^1.0.0",
+    "heic-to": "^1.6.7",
     "lucide-react": "^1.96.0",
     "mammoth": "^1.13.1",
     "pdfjs-dist": "^5.7.284",
     "playwright-core": "^1.66.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "tesseract.js": "^6.0.1",
     "vite": "^7.3.8"
   },
   "private": true

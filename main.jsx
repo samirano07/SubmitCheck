@@ -32,7 +32,7 @@ import "./cloud.css";
 import { Account, useCloud, request } from "./cloud.jsx";
 import { demoRubric, localGrade, weighted, structure } from "./grading.mjs";
 import { draft, revision, passages } from "./engine.mjs";
-import { read } from "./read.js";
+import { read, accept } from "./read.js";
 
 function Art({ purple }) {
   const c = purple ? "#8554f8" : "#3478ff",
@@ -117,31 +117,62 @@ function Art({ purple }) {
     </svg>
   );
 }
-function Upload({ right = false, value, set, error, lock }) {
+function Upload({ right = false, value, set, error, lock, onReading }) {
   const [paste, P] = state(false),
     [drag, D] = state(false),
-    [reading, R] = state(false);
+    [reading, R] = state("");
+  const task = useRef(null);
   useEffect(() => {
-    if (!value || !value.pasted) P(false);
+    if (!value || (!value.pasted && !value.edited)) P(false);
   }, [value]);
   const input = useRef(),
     title = right ? "Your assignment" : "Assignment rubric",
     Icon = right ? FileText : ClipboardList;
-  async function load(f) {
-    if (!f || reading || lock) return;
-    R(true);
+  function done() {
+    task.current = null;
+    R("");
+    onReading(false);
+  }
+  function cancel() {
+    task.current?.abort();
+    done();
+  }
+  async function load(list) {
+    const files = Array.from(list);
+    if (!files.length || task.current || lock) return;
+    task.current = new AbortController();
+    const { signal } = task.current;
+    R("Opening file…");
+    onReading(true);
     error("");
     try {
-      set(await read(f));
-      P(false);
+      const result = await read(
+        files,
+        (t) => {
+          if (!signal.aborted) R(t);
+        },
+        signal,
+      );
+      if (!signal.aborted) {
+        set(result);
+        P(false);
+      }
     } catch (e) {
-      error(e.message);
+      if (!signal.aborted) error(e.message || "Could not open file.");
     } finally {
-      R(false);
+      if (!signal.aborted) done();
     }
   }
   return (
-    <section className={"card " + (right ? "purple" : "")}>
+    <section
+      onPaste={(e) => {
+        if (e.clipboardData.files.length) {
+          e.preventDefault();
+          load(e.clipboardData.files);
+        }
+      }}
+      className={"card " + (right ? "purple" : "")}
+    >
       <div className="row">
         <span className="badge">
           <Icon size={21} />
@@ -160,13 +191,14 @@ function Upload({ right = false, value, set, error, lock }) {
         ref={input}
         hidden
         type="file"
-        accept=".pdf,.docx,.txt"
+        accept={accept}
+        multiple
         onChange={(e) => {
-          load(e.target.files[0]);
+          load(e.target.files);
           e.target.value = "";
         }}
       />
-      {paste ? (
+      {paste && !reading ? (
         <textarea
           autoFocus
           disabled={lock}
@@ -181,8 +213,10 @@ function Upload({ right = false, value, set, error, lock }) {
           value={value?.text || ""}
           onChange={(e) =>
             set({
-              name: right ? "Pasted assignment" : "Pasted rubric",
-              pasted: true,
+              name:
+                value?.name || (right ? "Pasted assignment" : "Pasted rubric"),
+              pasted: value?.pasted ?? !value,
+              edited: true,
               text: e.target.value,
             })
           }
@@ -198,7 +232,7 @@ function Upload({ right = false, value, set, error, lock }) {
           onDrop={(e) => {
             e.preventDefault();
             D(false);
-            load(e.dataTransfer.files[0]);
+            load(e.dataTransfer.files);
           }}
         >
           <button
@@ -215,9 +249,9 @@ function Upload({ right = false, value, set, error, lock }) {
             ) : (
               <Art purple={right} />
             )}
-            <strong>
+            <strong role="status">
               {reading ? (
-                "Reading document…"
+                reading
               ) : value?.text.trim() ? (
                 value.name
               ) : (
@@ -227,13 +261,30 @@ function Upload({ right = false, value, set, error, lock }) {
               )}
             </strong>
             <small>
-              {value?.text.trim()
-                ? value.text.trim().split(/\s+/).length +
-                  " words · Click to replace"
-                : "PDF, DOCX, or TXT · Up to 10 MB"}
+              {reading ? (
+                "Processing on this device"
+              ) : value?.text.trim() ? (
+                value.text.trim().split(/\s+/).length +
+                " words · Click to replace"
+              ) : (
+                <>
+                  PDF, DOCX, TXT or photos · Up to 50 MB
+                  <br />
+                  JPG, PNG, HEIC, WebP &amp; scanned PDFs
+                </>
+              )}
             </small>
           </button>
-          {value && !lock && (
+          {reading && (
+            <button
+              className="remove"
+              onClick={cancel}
+              aria-label="Cancel reading"
+            >
+              <X />
+            </button>
+          )}
+          {value && !lock && !reading && (
             <button
               className="remove"
               aria-label={"Remove " + title}
@@ -243,6 +294,21 @@ function Upload({ right = false, value, set, error, lock }) {
             </button>
           )}
         </div>
+      )}
+      {value?.scanned > 0 && !reading && !paste && (
+        <button
+          type="button"
+          disabled={!!lock}
+          className="reviewScan"
+          onClick={() => P(true)}
+        >
+          {value.uncertain?.length
+            ? "Check unclear pages " + value.uncertain.join(", ")
+            : "Scanned " +
+              value.scanned +
+              (value.scanned === 1 ? " page" : " pages")}{" "}
+          · Review text
+        </button>
       )}
     </section>
   );
@@ -585,12 +651,17 @@ function App() {
     [doc, B] = state(null),
     [data, S] = state(null),
     [prev, V] = state(null),
-    [busy, L] = state(""),
+    [pending, setPending] = state(0),
+    [processing, L] = state(""),
+    busy = processing || pending > 0,
     [err, E] = state(""),
     [modal, M] = state(""),
     [hist, H] = state(history),
     [dark, T] = state(false),
     [save, W] = state(false);
+  function onReading(start) {
+    setPending((n) => n + (start ? 1 : -1));
+  }
   function reset() {
     A(null);
     B(null);
@@ -822,9 +893,19 @@ function App() {
                   </button>
                 </section>
               ) : (
-                <Upload {...{ value: rubric, set: A, error: E, lock: busy }} />
+                <Upload
+                  onReading={onReading}
+                  {...{ value: rubric, set: A, error: E, lock: !!processing }}
+                />
               )}
-              <Upload right value={doc} set={B} error={E} lock={busy} />
+              <Upload
+                onReading={onReading}
+                right
+                value={doc}
+                set={B}
+                error={E}
+                lock={!!processing}
+              />
             </div>
             <div className="actions">
               <button
@@ -836,7 +917,7 @@ function App() {
                 {busy ? (
                   <>
                     <LoaderCircle className="spin" />
-                    {busy}
+                    {processing || "Reading files…"}
                   </>
                 ) : (
                   <>
@@ -890,8 +971,11 @@ function App() {
               </p>
               <h3>2. Add your work</h3>
               <p>
-                Upload a text-based PDF, DOCX or TXT, or paste your draft. Scans
-                and images aren’t read.
+                Choose a PDF, DOCX, TXT or photos up to 50 MB each. Select
+                multiple photos together in page order. Printed English is
+                recognized on your device. Keep pages upright and well lit.
+                Review the text before checking, especially for handwriting,
+                formulas and tables.
               </p>
               <h3>3. Check the evidence</h3>
               <p>
@@ -913,7 +997,7 @@ function App() {
                 onClick={enableOffline}
                 disabled={offline.startsWith("Downloading")}
               >
-                Enable offline checks (~50 MB)
+                Enable offline checks (~65 MB)
               </button>
               <small role="status">{offline}</small>
               <label style={{ display: "block", marginTop: 12 }}>

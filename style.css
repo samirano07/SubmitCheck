@@ -1,6 +1,24 @@
 * {
   box-sizing: border-box;
 }
+.drop small {
+  line-height: 1.5;
+}
+.reviewScan {
+  font-size: 13px;
+  margin-top: 12px;
+  color: var(--blue);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 750px) {
+  .card .drop {
+    height: 184px;
+  }
+  .drop small {
+    font-size: 12px;
+  }
+}
 body,
 button,
 textarea {
