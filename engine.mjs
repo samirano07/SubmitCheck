@@ -54,7 +54,7 @@ const key = (s) =>
     )
     .map((w) => w.replace(/s$/, ""));
 export function evaluate(doc, reqs, parts, vec) {
-  const words = tokens(doc.text).length;
+  const words = tokens(doc.text.replace(/\$\$[^\n]+?\$\$/g, " ")).length;
   const lines = parts.map((p) => p.t);
   const start = lines.findIndex((t) =>
     /^(references|bibliography|works cited):?$/i.test(t),

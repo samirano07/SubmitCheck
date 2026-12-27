@@ -1,3 +1,4 @@
+import { enhance, mathLines } from "./formula.js";
 import { createWorker } from "tesseract.js";
 function canvasFor(w, h) {
   const canvas = document.createElement("canvas");
@@ -56,7 +57,8 @@ export function scanner(progress, signal) {
         worker = await createWorker("eng", 1, {
           workerPath: "/ocr/worker.min.js",
           corePath: "/ocr",
-          langPath: "/ocr",
+          langPath: "/english",
+          cachePath: "submitcheck-best",
           workerBlobURL: false,
           errorHandler: () => {},
           logger: ({ status, progress: p }) => {
@@ -72,11 +74,45 @@ export function scanner(progress, signal) {
         abort = () => reject(signal.reason);
         signal.addEventListener("abort", abort, { once: true });
       });
-      const { data } = await Promise.race([
-        worker.recognize(canvas, { rotateAuto: true }),
+      const bands = enhance(canvas);
+      let { data } = await Promise.race([
+        worker.recognize(
+          canvas,
+          { rotateAuto: true },
+          { text: true, blocks: true },
+        ),
         cancelled,
-      ]).finally(() => signal.removeEventListener("abort", abort));
-      return { text: data.text.trim(), confidence: data.confidence };
+      ]);
+      if ((!data.text.trim() || data.confidence < 77) && bands.length) {
+        progress("Checking unclear text…");
+        const fallback = await Promise.race([
+          worker.recognize(
+            canvas,
+            { tessedit_pageseg_mode: "6" },
+            { text: true, blocks: true },
+          ),
+          cancelled,
+        ]);
+        if (
+          !data.text.trim() ||
+          (fallback.data.confidence > data.confidence &&
+            fallback.data.text.length >= data.text.length * 0.65)
+        )
+          data = fallback.data;
+      }
+      signal.removeEventListener("abort", abort);
+      let result;
+      try {
+        result = await mathLines(canvas, bands, data, signal, progress);
+      } catch (err) {
+        signal.throwIfAborted();
+        console.warn("Equation recognition unavailable", err.message);
+      }
+      return {
+        text: result?.text || data.text.trim(),
+        confidence: data.confidence,
+        formulas: result?.found || 0,
+      };
     } catch (e) {
       signal.throwIfAborted();
       throw Error(

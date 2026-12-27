@@ -56,3 +56,10 @@ test("semantic ranking can identify a paraphrase without keyword overlap", () =>
     1,
   );
 });
+test("LaTeX notation does not inflate the English word count", () => {
+  const doc = {
+    name: "test.txt",
+    text: "An equation\n$$x ^ { 2 } + 3 x = 0$$",
+  };
+  assert.equal(run(doc, "At least 3 words").words, 2);
+});

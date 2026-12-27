@@ -10,11 +10,12 @@ export function validate(files) {
 }
 export async function read(files, progress, signal) {
   validate(files);
-  const name =
-    files.length === 1 ? files[0].name : files.length + " photos";
+  const name = files.length === 1 ? files[0].name : files.length + " photos";
   const scanned = [],
     uncertain = [];
-  let scanner, doc;
+  let scanner,
+    doc,
+    formulas = 0;
   async function ocr(canvas, i, count) {
     const mod = await import("./scan.js");
     scanner ??= mod.scanner(progress, signal);
@@ -22,6 +23,7 @@ export async function read(files, progress, signal) {
       canvas,
       "Scanning " + i + " of " + count,
     );
+    formulas += result.formulas;
     scanned.push(i);
     if (!result.text || result.confidence < 65) uncertain.push(i);
     return result.text;
@@ -91,13 +93,28 @@ export async function read(files, progress, signal) {
       throw Error(
         "Choose a PDF, DOCX, TXT, or photo (JPG, PNG, HEIC or WebP).",
       );
-    if (!text.trim())
+    if (!text.trim() && !scanned.length)
       throw Error(
         "No readable text found. Try a well-lit, upright photo with clear printed text.",
       );
-    return { name, text, scanned: scanned.length, uncertain };
+    return { name, text, scanned: scanned.length, uncertain, formulas };
   } finally {
     scanner?.close();
     await doc?.destroy();
+  }
+}
+
+export async function previewPage(files, index) {
+  const { photo, render } = await import("./scan.js");
+  if (photoType.test(files[0].name)) return photo(files[index]);
+  const pdf = await import("pdfjs-dist");
+  const doc = await pdf.getDocument({
+    data: await files[0].arrayBuffer(),
+    isEvalSupported: false,
+  }).promise;
+  try {
+    return await render(await doc.getPage(index + 1));
+  } finally {
+    await doc.destroy();
   }
 }

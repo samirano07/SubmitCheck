@@ -1,3 +1,4 @@
+import { Review, FormulaText } from "./review.jsx";
 import React, { useState as state, useRef, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -121,7 +122,9 @@ function Upload({ right = false, value, set, error, lock, onReading }) {
   const [paste, P] = state(false),
     [drag, D] = state(false),
     [reading, R] = state("");
-  const task = useRef(null);
+  const task = useRef(null),
+    source = useRef(null);
+  const [review, showReview] = state(false);
   useEffect(() => {
     if (!value || (!value.pasted && !value.edited)) P(false);
   }, [value]);
@@ -154,7 +157,9 @@ function Upload({ right = false, value, set, error, lock, onReading }) {
         signal,
       );
       if (!signal.aborted) {
+        source.current = files;
         set(result);
+        if (!result.text.trim()) showReview(true);
         P(false);
       }
     } catch (e) {
@@ -242,7 +247,7 @@ function Upload({ right = false, value, set, error, lock, onReading }) {
           >
             {reading ? (
               <LoaderCircle className="spin" />
-            ) : value?.text.trim() ? (
+            ) : value?.scanned || value?.text.trim() ? (
               <span className="done">
                 <Check />
               </span>
@@ -252,7 +257,7 @@ function Upload({ right = false, value, set, error, lock, onReading }) {
             <strong role="status">
               {reading ? (
                 reading
-              ) : value?.text.trim() ? (
+              ) : value?.scanned || value?.text.trim() ? (
                 value.name
               ) : (
                 <>
@@ -263,9 +268,9 @@ function Upload({ right = false, value, set, error, lock, onReading }) {
             <small>
               {reading ? (
                 "Processing on this device"
-              ) : value?.text.trim() ? (
-                value.text.trim().split(/\s+/).length +
-                " words · Click to replace"
+              ) : value?.scanned || value?.text.trim() ? (
+                (value.text.replace(/\$\$[^\n]+?\$\$/g, " ").match(/\S+/g)
+                  ?.length || 0) + " words · Click to replace"
               ) : (
                 <>
                   PDF, DOCX, TXT or photos · Up to 50 MB
@@ -288,27 +293,60 @@ function Upload({ right = false, value, set, error, lock, onReading }) {
             <button
               className="remove"
               aria-label={"Remove " + title}
-              onClick={() => set(null)}
+              onClick={() => {
+                source.current = null;
+                set(null);
+              }}
             >
               <X />
             </button>
           )}
         </div>
       )}
-      {value?.scanned > 0 && !reading && !paste && (
-        <button
-          type="button"
-          disabled={!!lock}
-          className="reviewScan"
-          onClick={() => P(true)}
-        >
-          {value.uncertain?.length
-            ? "Check unclear pages " + value.uncertain.join(", ")
-            : "Scanned " +
-              value.scanned +
-              (value.scanned === 1 ? " page" : " pages")}{" "}
-          · Review text
-        </button>
+      {(value?.scanned > 0 ||
+        (source.current && /\.pdf$/i.test(value?.name))) &&
+        !reading &&
+        !paste && (
+          <button
+            type="button"
+            disabled={!!lock}
+            className="reviewScan"
+            onClick={() => (source.current ? showReview(true) : P(true))}
+          >
+            {!value.scanned
+              ? "PDF"
+              : value.uncertain?.length
+                ? "Check unclear pages " + value.uncertain.join(", ")
+                : "Scanned " +
+                  value.scanned +
+                  (value.scanned === 1 ? " page" : " pages")}{" "}
+            {value.formulas > 0
+              ? " · " +
+                value.formulas +
+                " equation" +
+                (value.formulas === 1 ? "" : "s")
+              : ""}{" "}
+            · Review text & math
+          </button>
+        )}
+      {review && value && source.current && (
+        <Modal close={() => showReview(false)}>
+          <Review
+            source={source.current}
+            value={value}
+            save={(text) => {
+              set({
+                ...value,
+                text,
+                edited: true,
+                uncertain: [],
+                formulas: (text.match(/\$\$[^\n]+?\$\$/g) || []).length,
+              });
+              showReview(false);
+            }}
+            close={() => showReview(false)}
+          />
+        </Modal>
       )}
     </section>
   );
@@ -497,7 +535,7 @@ function Report({ data, revise, back, update, saveCloud }) {
                 {(r.weight ?? 1) !== 1 ? "s" : ""}
                 {r.manual ? " · confirmed by you" : ""}
               </small>
-              {r.q}
+              <FormulaText text={r.q} />
               <span className="print">
                 {r.detail} {r.index >= 0 && parts[r.index].t}
               </span>
@@ -509,7 +547,9 @@ function Report({ data, revise, back, update, saveCloud }) {
         </section>
         <section className="card evidence">
           <h2>Evidence</h2>
-          <h3>{row.q}</h3>
+          <h3>
+            <FormulaText text={row.q} />
+          </h3>
 
           <div className="meta">
             <b>{row.method || "Local"}</b>
@@ -575,11 +615,15 @@ function Report({ data, revise, back, update, saveCloud }) {
             {parts.map(({ t }, i) => (
               <p key={i}>
                 {row.index === i ? (
-                  <mark ref={mark}>{t}</mark>
+                  <mark ref={mark}>
+                    <FormulaText text={t} />
+                  </mark>
                 ) : row.verified?.some((x) => x.passage === i) ? (
-                  <mark>{t}</mark>
+                  <mark>
+                    <FormulaText text={t} />
+                  </mark>
                 ) : (
-                  t
+                  <FormulaText text={t} />
                 )}
               </p>
             ))}
@@ -974,8 +1018,9 @@ function App() {
                 Choose a PDF, DOCX, TXT or photos up to 50 MB each. Select
                 multiple photos together in page order. Printed English is
                 recognized on your device. Keep pages upright and well lit.
-                Review the text before checking, especially for handwriting,
-                formulas and tables.
+                Standalone equations are detected automatically. Use Review text
+                & math to select any missed formula. Review the text before
+                checking, especially for handwriting, formulas and tables.
               </p>
               <h3>3. Check the evidence</h3>
               <p>
@@ -997,7 +1042,7 @@ function App() {
                 onClick={enableOffline}
                 disabled={offline.startsWith("Downloading")}
               >
-                Enable offline checks (~65 MB)
+                Enable offline checks (~100 MB)
               </button>
               <small role="status">{offline}</small>
               <label style={{ display: "block", marginTop: 12 }}>

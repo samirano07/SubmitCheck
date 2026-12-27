@@ -6,6 +6,10 @@ const files = [
     .filter((n) => !n.endsWith(".wasm"))
     .map((n) => "/assets/" + n),
   "/logo.svg",
+  "/english/eng.traineddata.gz",
+  ...["encoder.onnx", "decoder.onnx", "tokenizer_meta.json"].map(
+    (n) => "/texlet/" + n,
+  ),
   ...readdirSync("dist/ocr").map((n) => "/ocr/" + n),
   "/model/config.json",
   "/model/tokenizer.json",

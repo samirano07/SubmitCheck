@@ -1,0 +1,109 @@
+dialog:has(.scanEditor) {
+  width: min(980px, 96vw);
+  max-width: 96vw;
+  max-height: 94dvh;
+}
+.scanEditor p {
+  font-size: 14px;
+  margin: 9px 0 14px;
+}
+.scanNav,
+.scanFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 12px 0;
+  gap: 12px;
+}
+.scanNav button,
+.scanFoot > button:first-child {
+  color: var(--blue);
+}
+.scanColumns {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  gap: 18px;
+}
+.scanView,
+.transcript {
+  min-width: 0;
+  max-height: 54vh;
+  overflow: auto;
+}
+.scanView {
+  background: var(--wash);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 10px;
+}
+.sheet {
+  position: relative;
+}
+.sheet canvas {
+  display: block;
+  width: 100%;
+  touch-action: none;
+  cursor: crosshair;
+}
+.selection {
+  position: absolute;
+  pointer-events: none;
+  border: 2px solid #305bff;
+  background: #527bff29;
+}
+.transcript textarea {
+  height: 185px;
+  margin: 8px 0;
+  border: 1px solid var(--border);
+  font-size: 14px;
+}
+.transcript .confirm {
+  margin: 10px 0;
+}
+.mathPreview {
+  background: var(--wash);
+  padding: 12px;
+  border-radius: 10px;
+  margin: 6px 0;
+  overflow: auto;
+}
+.mathOutput {
+  display: inline-block;
+  max-width: 100%;
+  overflow-x: auto;
+  vertical-align: middle;
+  padding: 4px;
+}
+mark .mathOutput {
+  color: #182047;
+}
+.scanFoot {
+  margin-bottom: 0;
+  justify-content: flex-end;
+  gap: 22px;
+}
+.scanEditor button:disabled {
+  opacity: 0.42;
+  cursor: default;
+}
+@media (max-width: 700px) {
+  dialog:has(.scanEditor) article {
+    padding: 20px;
+  }
+  .scanColumns {
+    grid-template-columns: 1fr;
+  }
+  .scanView {
+    max-height: 37vh;
+  }
+  .transcript {
+    max-height: none;
+  }
+  .transcript textarea {
+    height: 130px;
+  }
+  .scanNav,
+  .scanNav button {
+    font-size: 13px;
+  }
+}
