@@ -1,0 +1,133 @@
+.cloudNav,
+.modes,
+.account h2,
+.weights,
+.meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.modes {
+  justify-content: center;
+  flex-wrap: wrap;
+  margin: 22px auto -12px;
+  font-size: 13px;
+}
+.modes button,
+.cloudNav {
+  font-size: 13px;
+  padding: 9px 13px;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: var(--white);
+}
+.modes button[aria-pressed="true"] {
+  color: var(--blue);
+  border-color: var(--blue);
+  background: var(--wash);
+}
+.modes small {
+  flex-basis: 100%;
+  text-align: center;
+  max-width: 620px;
+  line-height: 1.5;
+  color: var(--ink);
+}
+.account input,
+.weights input {
+  color: var(--ink);
+  border: 1px solid var(--border);
+  background: var(--wash);
+  padding: 10px;
+  border-radius: 10px;
+  font: inherit;
+  display: block;
+  width: 100%;
+  margin: 5px 0 18px;
+}
+.account form button {
+  width: 100%;
+  margin: 6px 0;
+}
+.account p,
+.account .item {
+  overflow-wrap: anywhere;
+}
+.weights {
+  flex-wrap: wrap;
+  font-size: 13px;
+  margin: 12px 0;
+}
+.weights input {
+  width: 82px;
+  margin: 0;
+  padding: 6px;
+}
+.meta {
+  flex-wrap: wrap;
+  font-size: 13px;
+  margin-top: 10px;
+}
+.meta b {
+  padding: 5px 8px;
+  border-radius: 8px;
+  color: var(--blue);
+  background: var(--wash);
+}
+.evidence blockquote {
+  font-size: 14px;
+  margin: 12px 0;
+  padding: 8px 12px;
+  border-left: 3px solid var(--blue);
+  background: var(--wash);
+}
+.evidence details {
+  color: var(--dim);
+  font-size: 14px;
+  margin: 10px 0;
+}
+.evidence summary {
+  cursor: pointer;
+}
+.account {
+  max-height: 74vh;
+  overflow: auto;
+  padding: 2px;
+}
+@media (max-width: 1050px) {
+  .cloudNav span {
+    display: none;
+  }
+  nav {
+    gap: 12px;
+  }
+  .navgroup button {
+    padding: 10px;
+  }
+}
+@media (max-width: 420px) {
+  .brand {
+    font-size: 17px;
+    gap: 5px;
+  }
+  .theme {
+    padding-left: 10px;
+  }
+  .cloudNav {
+    padding: 7px;
+  }
+  .modes {
+    margin-bottom: -5px;
+  }
+  .tools {
+    flex-wrap: wrap;
+  }
+}
+@media print {
+  .weights,
+  .cloudNav,
+  .modes,
+  .confirm {
+    display: none;
+  }
+}

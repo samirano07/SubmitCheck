@@ -77,8 +77,9 @@ export function evaluate(doc, reqs, parts, vec) {
             .indexOf(w),
         ),
       );
-    const result = (status, detail, index = -1) => ({
+    const result = (status, detail, index = -1, measured = false) => ({
       q,
+      measured,
       status,
       detail,
       index,
@@ -146,6 +147,7 @@ export function evaluate(doc, reqs, parts, vec) {
                 ? "Meets the count."
                 : "Adjust the length to match this requirement."),
         ref ? start : -1,
+        !ref,
       );
     }
     if (/\bpdf\b/.test(s) && /file|format|submit|upload/.test(s))
@@ -154,6 +156,8 @@ export function evaluate(doc, reqs, parts, vec) {
         doc.pasted
           ? "Pasted text has no file format."
           : "Provided file: " + doc.name,
+        -1,
+        !doc.pasted,
       );
     const heading = s.match(
       /\b(introduction|conclusion|abstract|appendix|methodology|limitations?|references|bibliography|counterargument|discussion|results)\b/,

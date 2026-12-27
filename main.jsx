@@ -1,6 +1,9 @@
 import React, { useState as state, useRef, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import {
+  UserRound,
+  Cloud,
+  Monitor,
   CircleHelp,
   History,
   FilePlus2,
@@ -26,14 +29,10 @@ import "@fontsource-variable/inter";
 import "@fontsource-variable/manrope";
 import "./style.css";
 import "./sky.css";
-import {
-  sample,
-  draft,
-  revision,
-  requirements,
-  passages,
-  evaluate,
-} from "./engine.mjs";
+import "./cloud.css";
+import { Account, useCloud, request } from "./cloud.jsx";
+import { demoRubric, localGrade, weighted, structure } from "./grading.mjs";
+import { draft, revision, passages } from "./engine.mjs";
 import { read } from "./read.js";
 
 function Art({ purple }) {
@@ -322,7 +321,7 @@ function Star({ happy }) {
     </svg>
   );
 }
-function Report({ data, revise, back, update }) {
+function Report({ data, revise, back, update, saveCloud }) {
   const { rows, words, score, prev, doc, ai } = data;
   const [filter, F] = state("All"),
     [index, I] = state(0);
@@ -346,10 +345,7 @@ function Report({ data, revise, back, update }) {
     update({
       ...data,
       rows: changed,
-      score: Math.round(
-        (100 * changed.filter((r) => r.status === "Passed").length) /
-          rows.length,
-      ),
+      ...weighted(changed),
     });
   }
   return (
@@ -376,13 +372,14 @@ function Report({ data, revise, back, update }) {
         <div>
           <h2>{doc.name}</h2>
           <p>
-            {words} words ·{" "}
+            {words} words · {data.deep && "Gemini + "}
             {ai
               ? "MiniLM semantic matching"
               : "Keyword fallback · AI unavailable"}
           </p>
           <small>
-            Readiness measures completed checks, including your confirmations.
+            {weighted(rows).earned} / {weighted(rows).total} weighted points
+            complete · Includes manual confirmations. This is not a grade.
           </small>
           {prev && (
             <p>
@@ -393,6 +390,12 @@ function Report({ data, revise, back, update }) {
           )}
         </div>
       </section>
+      {saveCloud && (
+        <button className="confirm" onClick={saveCloud}>
+          <Cloud />
+          Save to account
+        </button>
+      )}
       <div className="grid">
         <section className="card">
           <div className="filters">
@@ -425,7 +428,8 @@ function Report({ data, revise, back, update }) {
                 {prev && prev.rows[i]?.status !== r.status
                   ? prev.rows[i].status + " → "
                   : ""}
-                {r.status}
+                {r.status} · {r.weight ?? 1} pt
+                {(r.weight ?? 1) !== 1 ? "s" : ""}
                 {r.manual ? " · confirmed by you" : ""}
               </small>
               {r.q}
@@ -441,7 +445,54 @@ function Report({ data, revise, back, update }) {
         <section className="card evidence">
           <h2>Evidence</h2>
           <h3>{row.q}</h3>
+
+          <div className="meta">
+            <b>{row.method || "Local"}</b>
+            <b>{row.confidence || "Low"} confidence</b>
+          </div>
+          <details>
+            <summary>Original requirement and confidence</summary>
+            <p>{row.source || row.q}</p>
+            <p>
+              Confidence describes the automated evidence, before any manual
+              confirmation. It is a heuristic, not a probability. High means a
+              direct count or strong model judgment with exact evidence.
+            </p>
+          </details>
+          <label className="weights">
+            Point weight
+            <input
+              key={index + "-" + row.weight}
+              type="number"
+              min="0.01"
+              step="0.01"
+              max="10000"
+              defaultValue={row.weight ?? 1}
+              disabled={!!prev}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") e.currentTarget.blur();
+              }}
+              onBlur={(e) => {
+                const weight = +e.target.value;
+                if (!e.target.validity.valid || weight <= 0) {
+                  e.target.value = row.weight ?? 1;
+                  return;
+                }
+                if (weight === (row.weight ?? 1)) return;
+                const changed = rows.map((r, i) =>
+                  i === index ? { ...r, weight } : r,
+                );
+                update({ ...data, rows: changed, ...weighted(changed) });
+              }}
+            />
+            {prev ? "Locked for comparison" : "Edit and press Enter"}
+          </label>
           <p>{row.detail}</p>
+          {row.verified?.map(({ quote, passage }, n) => (
+            <blockquote key={n}>
+              “{quote}” <small>· Passage {passage + 1}</small>
+            </blockquote>
+          ))}
           {(row.manual || row.status !== "Passed") && (
             <button className="confirm" onClick={toggle}>
               <Check />
@@ -457,7 +508,15 @@ function Report({ data, revise, back, update }) {
           </small>
           <div className="paper" key={index}>
             {parts.map(({ t }, i) => (
-              <p key={i}>{row.index === i ? <mark ref={mark}>{t}</mark> : t}</p>
+              <p key={i}>
+                {row.index === i ? (
+                  <mark ref={mark}>{t}</mark>
+                ) : row.verified?.some((x) => x.passage === i) ? (
+                  <mark>{t}</mark>
+                ) : (
+                  t
+                )}
+              </p>
             ))}
           </div>
         </section>
@@ -473,6 +532,57 @@ function history() {
   }
 }
 function App() {
+  const cloud = useCloud();
+  const [deep, mode] = state(false),
+    [offline, offlineStatus] = state("");
+  async function enableOffline() {
+    offlineStatus("Downloading app and model…");
+    try {
+      if (!navigator.serviceWorker) throw Error();
+      const registration = await navigator.serviceWorker.register("/sw.js");
+      const worker = registration.installing;
+      if (worker)
+        await new Promise((resolve, reject) => {
+          worker.addEventListener("statechange", () => {
+            if (worker.state === "redundant") reject();
+            if (["installed", "activated"].includes(worker.state)) resolve();
+          });
+        });
+      await navigator.serviceWorker.ready;
+      if (!navigator.serviceWorker.controller)
+        await new Promise((resolve) =>
+          navigator.serviceWorker.addEventListener(
+            "controllerchange",
+            resolve,
+            { once: true },
+          ),
+        );
+      offlineStatus("Local checks are ready offline.");
+    } catch {
+      offlineStatus(
+        "Could not cache the app. Check your connection or browser storage.",
+      );
+    }
+  }
+  async function example() {
+    E("");
+    if (prev) {
+      B(revision);
+      return;
+    }
+    L("Preparing sample…");
+    try {
+      const result = await request({ example: true });
+      A(result.rubric);
+      B(result.doc);
+    } catch {
+      A(demoRubric);
+      B(draft);
+    } finally {
+      L("");
+    }
+  }
+
   const [rubric, A] = state(null),
     [doc, B] = state(null),
     [data, S] = state(null),
@@ -484,6 +594,7 @@ function App() {
     [dark, T] = state(false),
     [save, W] = state(false);
   function reset() {
+    mode(false);
     A(null);
     B(null);
     V(null);
@@ -503,12 +614,30 @@ function App() {
     E("");
     if (!a?.text.trim() || !b?.text.trim())
       return E("Add both your rubric and assignment to run a check.");
-    const req = requirements(a.text),
-      parts = passages(b.text);
+
+    if (deep && !cloud.session) return M("account");
+    if (
+      deep &&
+      (a.text.length > 12000 ||
+        b.text.length > 60000 ||
+        passages(b.text).length > 300)
+    )
+      return E(
+        "Deep checks support 12,000 rubric characters and 60,000 assignment characters in up to 300 passages. Use local mode for longer work.",
+      );
+    const parts = passages(b.text);
+    let criteria = prev
+      ? prev.rows.map(({ q, source, weight }) => ({
+          q,
+          source: source || q,
+          weight: weight ?? 1,
+        }))
+      : structure(a.text);
+    const req = criteria;
     if (
       !req.length ||
       !parts.length ||
-      req.length > 80 ||
+      (!deep && req.length > 80) ||
       parts.length > 400 ||
       a.text.length > 16000
     )
@@ -517,16 +646,52 @@ function App() {
       );
     L("Loading local AI…");
     try {
+      let answers;
+      if (deep) {
+        L("Checking with Gemini…");
+        answers = (
+          await request(
+            { rubric: a.text, parts, previous: prev ? criteria : null },
+            cloud.session,
+          )
+        ).rows;
+        criteria = answers.map(({ q, source, weight }) => ({
+          q,
+          source,
+          weight,
+        }));
+      }
       let vec;
       try {
         vec = await (
           await import("./local.js")
-        ).embed([...req, ...parts.map((x) => x.t)], L);
+        ).embed([...criteria.map((c) => c.q), ...parts.map((x) => x.t)], L);
       } catch (e) {
         console.warn(e);
       }
+
+      const result = localGrade(b, criteria, parts, vec);
+      const rows = result.rows.map((r, i) => {
+        if (!answers) return r;
+        if (r.measured && /words?|pages?|pdf/i.test(r.source)) return r;
+        const answer = answers[i];
+        if (answer.index < 0)
+          return {
+            ...r,
+            status: "Review",
+            confidence: "Low",
+            detail:
+              answer.detail +
+              " " +
+              (r.index >= 0 ? "Showing the closest local match." : ""),
+          };
+        return answer;
+      });
       const next = {
-        ...evaluate(b, req, parts, vec),
+        ...result,
+        rows,
+        ...weighted(rows),
+        deep,
         doc: b,
         rubric: a,
         ai: !!vec,
@@ -574,6 +739,17 @@ function App() {
               History
             </button>
           </div>
+          {cloud.client && (
+            <button
+              className="cloudNav"
+              aria-label="My account"
+              disabled={!!busy}
+              onClick={() => M("account")}
+            >
+              <UserRound />
+              <span>{cloud.session ? "Account" : "Sign in"}</span>
+            </button>
+          )}
           <button className="help" onClick={() => M("help")}>
             <CircleHelp />
             <span>How it works</span>
@@ -600,6 +776,7 @@ function App() {
         {data ? (
           <Report
             key={data.date}
+            saveCloud={cloud.client ? () => M("account") : null}
             data={data}
             update={(item) => {
               S(item);
@@ -613,6 +790,7 @@ function App() {
               V(null);
             }}
             revise={() => {
+              mode(!!data.deep && !!cloud.config?.gemini && !!cloud.session);
               A(data.rubric);
               B(null);
               V(data);
@@ -696,6 +874,35 @@ function App() {
               )}
               <Upload right value={doc} set={B} error={E} lock={busy} />
             </div>
+            <div className="modes">
+              <button
+                disabled={!!busy}
+                aria-pressed={!deep}
+                onClick={() => mode(false)}
+              >
+                <Monitor />
+                Local check
+              </button>
+              <button
+                disabled={!!busy}
+                aria-pressed={deep}
+                onClick={() => {
+                  if (!cloud.config?.gemini) return M("deep");
+                  mode(true);
+                  if (!cloud.session) M("account");
+                }}
+              >
+                <Cloud />
+                Gemini deep check
+              </button>
+              {deep && (
+                <small>
+                  Running this check sends extracted rubric and assignment text
+                  through SubmitCheck to Google Gemini. Avoid sensitive content.
+                  Up to 10 attempts per account daily.
+                </small>
+              )}
+            </div>
             <div className="actions">
               <button
                 className="primary run"
@@ -717,14 +924,7 @@ function App() {
                 )}
               </button>
               {!busy && (!prev || prev.doc.name === draft.name) && (
-                <button
-                  className="example"
-                  onClick={() => {
-                    if (!prev) A(sample);
-                    B(prev ? revision : draft);
-                    E("");
-                  }}
-                >
+                <button className="example" onClick={example}>
                   <FlaskConical />
                   {prev ? "Load sample revision" : "Try a sample assignment"}
                 </button>
@@ -734,7 +934,9 @@ function App() {
         )}
         <footer>
           <ShieldCheck />
-          Files are processed on this device.
+          {(data ? data.deep : deep)
+            ? "Gemini analysis · Cloud processing"
+            : "Local analysis · On this device"}
           <button onClick={() => M("privacy")}>
             {save ? "History on" : "Privacy settings"}
           </button>
@@ -742,13 +944,48 @@ function App() {
       </main>
       {modal && (
         <Modal key={modal} close={() => M("")}>
-          {modal === "help" ? (
+          {modal === "deep" ? (
+            <>
+              <h2>Gemini deep check</h2>
+              <p>
+                Deep checks use Google Gemini to interpret complex rubrics and
+                look for distinct supporting examples. This service is currently
+                unavailable. Local checks still include weighted scoring,
+                evidence and revision tracking.
+              </p>
+              <button
+                className="primary"
+                onClick={() => {
+                  mode(false);
+                  M("");
+                }}
+              >
+                Use local check
+              </button>
+            </>
+          ) : modal === "account" ? (
+            <Account
+              cloud={cloud}
+              report={data}
+              open={(report) => {
+                S(report);
+                A(report.rubric);
+                B(report.doc);
+                mode(false);
+                M("");
+                E("");
+                window.scrollTo(0, 0);
+              }}
+            />
+          ) : modal === "help" ? (
             <>
               <h2>How it works</h2>
               <h3>1. Add the rubric</h3>
               <p>
                 Use one requirement per line. For PDFs with tables or wrapped
-                lines, edit the extracted text first.
+                lines, edit the extracted text first. Add weights like (10 pts)
+                or 30% at the end of a line. Unweighted checks start at 1 point.
+                Adjust weights in the first report before comparing revisions.
               </p>
               <h3>2. Add your work</h3>
               <p>
@@ -766,10 +1003,20 @@ function App() {
             <>
               <h2>Privacy settings</h2>
               <p>
-                Files stay in this browser. Model files load from this site.
-                History is off by default.
+                Local checks process your work on this device. Deep checks send
+                extracted text through our server to Google Gemini. Saving to an
+                account sends the full report and both texts to Supabase. Local
+                history is off by default.
               </p>
-              <label>
+              <button
+                className="confirm"
+                onClick={enableOffline}
+                disabled={offline.startsWith("Downloading")}
+              >
+                Enable offline checks (~50 MB)
+              </button>
+              <small role="status">{offline}</small>
+              <label style={{ display: "block", marginTop: 12 }}>
                 <input
                   type="checkbox"
                   checked={save}
@@ -786,6 +1033,11 @@ function App() {
           ) : (
             <>
               <h2>History</h2>
+              {cloud.client && (
+                <button className="confirm" onClick={() => M("account")}>
+                  Cloud reports
+                </button>
+              )}
               {hist.length === 0 && <p>No saved checks yet.</p>}
               <button className="example" onClick={() => M("privacy")}>
                 Privacy settings

@@ -1,1 +1,1 @@
-{"framework":"vite","installCommand":"npm ci --ignore-scripts","buildCommand":"npm run build","outputDirectory":"dist","headers":[{"source":"/model/onnx/model_quantized.onnx","headers":[{"key":"Content-Type","value":"application/octet-stream"}]}]}
+{"framework":"vite","installCommand":"npm ci --ignore-scripts","buildCommand":"npm run build","outputDirectory":"dist","functions":{"api/check.js":{"maxDuration":120}},"headers":[{"source":"/model/onnx/model_quantized.onnx","headers":[{"key":"Content-Type","value":"application/octet-stream"}]}]}
