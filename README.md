@@ -1,5 +1,7 @@
 # SubmitCheck
 
+**[Try SubmitCheck live](https://submitcheck-ashen.vercel.app/)**
+
 A private, browser-based assignment checklist for ForgeHacks · AI + Education.
 
 Students can compare a rubric with a draft, inspect supporting text, confirm subjective requirements and see what changed after a revision. The app does not generate coursework or predict grades.
