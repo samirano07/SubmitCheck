@@ -30,7 +30,11 @@ const config = () => {
     /^sb_publishable_[\w-]+$/.test(key);
   return {
     auth,
-    gemini: !!(auth && process.env.GEMINI_API_KEY),
+    gemini: !!(
+      auth &&
+      process.env.ENABLE_GEMINI === "true" &&
+      process.env.GEMINI_API_KEY
+    ),
     ...(auth ? { url, key } : {}),
   };
 };

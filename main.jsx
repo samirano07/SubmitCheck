@@ -3,7 +3,6 @@ import { createRoot } from "react-dom/client";
 import {
   UserRound,
   Cloud,
-  Monitor,
   CircleHelp,
   History,
   FilePlus2,
@@ -372,7 +371,7 @@ function Report({ data, revise, back, update, saveCloud }) {
         <div>
           <h2>{doc.name}</h2>
           <p>
-            {words} words · {data.deep && "Gemini + "}
+            {words} words ·
             {ai
               ? "MiniLM semantic matching"
               : "Keyword fallback · AI unavailable"}
@@ -533,8 +532,7 @@ function history() {
 }
 function App() {
   const cloud = useCloud();
-  const [deep, mode] = state(false),
-    [offline, offlineStatus] = state("");
+  const [offline, offlineStatus] = state("");
   async function enableOffline() {
     offlineStatus("Downloading app and model…");
     try {
@@ -594,7 +592,6 @@ function App() {
     [dark, T] = state(false),
     [save, W] = state(false);
   function reset() {
-    mode(false);
     A(null);
     B(null);
     V(null);
@@ -615,29 +612,19 @@ function App() {
     if (!a?.text.trim() || !b?.text.trim())
       return E("Add both your rubric and assignment to run a check.");
 
-    if (deep && !cloud.session) return M("account");
-    if (
-      deep &&
-      (a.text.length > 12000 ||
-        b.text.length > 60000 ||
-        passages(b.text).length > 300)
-    )
-      return E(
-        "Deep checks support 12,000 rubric characters and 60,000 assignment characters in up to 300 passages. Use local mode for longer work.",
-      );
     const parts = passages(b.text);
-    let criteria = prev
+    const criteria = prev
       ? prev.rows.map(({ q, source, weight }) => ({
           q,
           source: source || q,
           weight: weight ?? 1,
         }))
       : structure(a.text);
-    const req = criteria;
+
     if (
-      !req.length ||
+      !criteria.length ||
       !parts.length ||
-      (!deep && req.length > 80) ||
+      criteria.length > 80 ||
       parts.length > 400 ||
       a.text.length > 16000
     )
@@ -646,21 +633,6 @@ function App() {
       );
     L("Loading local AI…");
     try {
-      let answers;
-      if (deep) {
-        L("Checking with Gemini…");
-        answers = (
-          await request(
-            { rubric: a.text, parts, previous: prev ? criteria : null },
-            cloud.session,
-          )
-        ).rows;
-        criteria = answers.map(({ q, source, weight }) => ({
-          q,
-          source,
-          weight,
-        }));
-      }
       let vec;
       try {
         vec = await (
@@ -671,27 +643,8 @@ function App() {
       }
 
       const result = localGrade(b, criteria, parts, vec);
-      const rows = result.rows.map((r, i) => {
-        if (!answers) return r;
-        if (r.measured && /words?|pages?|pdf/i.test(r.source)) return r;
-        const answer = answers[i];
-        if (answer.index < 0)
-          return {
-            ...r,
-            status: "Review",
-            confidence: "Low",
-            detail:
-              answer.detail +
-              " " +
-              (r.index >= 0 ? "Showing the closest local match." : ""),
-          };
-        return answer;
-      });
       const next = {
         ...result,
-        rows,
-        ...weighted(rows),
-        deep,
         doc: b,
         rubric: a,
         ai: !!vec,
@@ -790,7 +743,6 @@ function App() {
               V(null);
             }}
             revise={() => {
-              mode(!!data.deep && !!cloud.config?.gemini && !!cloud.session);
               A(data.rubric);
               B(null);
               V(data);
@@ -874,35 +826,6 @@ function App() {
               )}
               <Upload right value={doc} set={B} error={E} lock={busy} />
             </div>
-            <div className="modes">
-              <button
-                disabled={!!busy}
-                aria-pressed={!deep}
-                onClick={() => mode(false)}
-              >
-                <Monitor />
-                Local check
-              </button>
-              <button
-                disabled={!!busy}
-                aria-pressed={deep}
-                onClick={() => {
-                  if (!cloud.config?.gemini) return M("deep");
-                  mode(true);
-                  if (!cloud.session) M("account");
-                }}
-              >
-                <Cloud />
-                Gemini deep check
-              </button>
-              {deep && (
-                <small>
-                  Running this check sends extracted rubric and assignment text
-                  through SubmitCheck to Google Gemini. Avoid sensitive content.
-                  Up to 10 attempts per account daily.
-                </small>
-              )}
-            </div>
             <div className="actions">
               <button
                 className="primary run"
@@ -934,9 +857,7 @@ function App() {
         )}
         <footer>
           <ShieldCheck />
-          {(data ? data.deep : deep)
-            ? "Gemini analysis · Cloud processing"
-            : "Local analysis · On this device"}
+          Local analysis · On this device
           <button onClick={() => M("privacy")}>
             {save ? "History on" : "Privacy settings"}
           </button>
@@ -944,26 +865,7 @@ function App() {
       </main>
       {modal && (
         <Modal key={modal} close={() => M("")}>
-          {modal === "deep" ? (
-            <>
-              <h2>Gemini deep check</h2>
-              <p>
-                Deep checks use Google Gemini to interpret complex rubrics and
-                look for distinct supporting examples. This service is currently
-                unavailable. Local checks still include weighted scoring,
-                evidence and revision tracking.
-              </p>
-              <button
-                className="primary"
-                onClick={() => {
-                  mode(false);
-                  M("");
-                }}
-              >
-                Use local check
-              </button>
-            </>
-          ) : modal === "account" ? (
+          {modal === "account" ? (
             <Account
               cloud={cloud}
               report={data}
@@ -971,7 +873,6 @@ function App() {
                 S(report);
                 A(report.rubric);
                 B(report.doc);
-                mode(false);
                 M("");
                 E("");
                 window.scrollTo(0, 0);
@@ -1003,10 +904,9 @@ function App() {
             <>
               <h2>Privacy settings</h2>
               <p>
-                Local checks process your work on this device. Deep checks send
-                extracted text through our server to Google Gemini. Saving to an
-                account sends the full report and both texts to Supabase. Local
-                history is off by default.
+                Checks run on this device. Saving to an account sends the full
+                report and both texts to Supabase. Local history is off by
+                default.
               </p>
               <button
                 className="confirm"

@@ -43,7 +43,7 @@ Static dist hosting supports local checks only. For the complete app deploy the 
 
 Created with assistance from OpenAI Codex. Existing components include MiniLM (Apache 2.0, license in public/model), Transformers.js, ONNX Runtime Web, React, Vite, PDF.js, Mammoth, Lucide, Inter and Manrope. See package-lock.json and third-party notices. No custom model training or formal accuracy study is claimed.
 
-## Deep checks and cloud history
+## Cloud history and local analysis
 
 The default is local. In Privacy settings, enable offline checks to cache app assets and the model over HTTPS. The service worker excludes API responses and documents. Device history stays opt-in. The demonstration uses 100 total points, with 10 completed initially and 50 after revision. Edit a weight in the first report to override it. Revisions preserve the weights.
 
@@ -51,14 +51,9 @@ Deploy the source root as a Vite project on Vercel. Set these Production variabl
 
 - SUPABASE_URL — the HTTPS project URL from the Supabase Connect panel
 - SUPABASE_PUBLISHABLE_KEY — the public sb_publishable_ key, never a service role or secret key
-- GEMINI_API_KEY — server-only Google AI Studio key, mark sensitive on Vercel
-- GEMINI_MODEL — optional override, default gemini-3.1-flash-lite
-
 Run [the migration](supabase/migrations/001_submitcheck.sql) in a dedicated Supabase project's SQL editor. Enable email/password sign-in with email confirmation and set the Supabase Auth site URL to the production origin. Never send account passwords to the developer. Sign in from the account button. Save to account stores a full snapshot including the rubric and draft. The latest 50 snapshots are listed, and individual snapshots can be deleted. This is independent of device history. Signing out does not erase reports already open or saved on the device.
 
-GET /api/check returns readiness flags based on environment configuration and, when available, only the public Supabase connection information. POST with {"example":true} returns the fictional weighted example. Gemini requests require a verified Supabase bearer session. The server calls a quota function before sending the rubric and extracted text to Google. Up to 10 attempts per user per database day, including provider errors. Set provider-side billing and usage limits separately. Avoid sensitive content. Review provider data terms before use in class.
-
-A first deep check extracts structured requirements, validates source excerpts and then evaluates them against numbered passages. Revisions reuse the same criteria. Limits are 30 criteria, 12,000 rubric characters, 60,000 assignment characters and 300 passages. Unsupported quotes and uncertain assessments go to review. Matching a literal quote does not verify the reasoning behind it. Manual review is still needed for omitted criteria, grouping, weights, formatting and citation quality. Confidence labels are qualitative, not calibrated. Local measurable rules run alongside cloud evaluation.
+GET /api/check returns the public Supabase configuration. POST with {"example":true} provides the weighted sample. Analysis runs on the device. The Gemini option is removed from the UI and the server requires an explicit feature flag in addition to credentials. Keep both unset. The migration retains its unused quota table for compatibility.
 
 ## Verification
 

@@ -84,6 +84,10 @@ test("server does not leak secrets and checks authentication, quota and exact so
   assert.ok(
     !JSON.stringify((await invoke()).payload).includes("private-test-key"),
   );
+  delete process.env.ENABLE_GEMINI;
+  assert.equal((await invoke()).payload.gemini, false);
+  assert.equal((await invoke(post)).code, 503);
+  process.env.ENABLE_GEMINI = "true";
   assert.equal((await invoke(post)).code, 401);
   assert.equal((await invoke({ ...post, parts: [] })).code, 400);
   let allow = false,
