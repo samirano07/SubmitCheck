@@ -1,0 +1,491 @@
+@media screen {
+  .app {
+    --blue: #284ee2;
+    --ink: #162052;
+    --wash: #eaf1ff;
+    background: linear-gradient(155deg, #dfedff, #f7f8ff 50%, #f0eaff);
+    isolation: isolate;
+    position: relative;
+  }
+  .sky {
+    background:
+      radial-gradient(ellipse at 50% 38%, #ffffffce, transparent 58%),
+      linear-gradient(164deg, #bbe3ff 0%, #dcecff 34%, #e7e6ff 68%, #ffebf4);
+  }
+  .dark {
+    --ink: #f2f5ff;
+    --wash: #263b69;
+    --blue: #a9c5ff;
+    background:
+      radial-gradient(ellipse at 50% 25%, #263866, transparent 65%),
+      linear-gradient(160deg, #0b1531, #191435);
+  }
+  .scenery {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    z-index: -1;
+    pointer-events: none;
+  }
+  .cloud {
+    position: absolute;
+    width: clamp(165px, 22vw, 420px);
+    aspect-ratio: 3;
+    border-radius: 100px;
+    background: currentColor;
+    color: white;
+    opacity: 0.62;
+    filter: drop-shadow(0 8px 0 #adcaff32);
+  }
+  .cloud::before,
+  .cloud::after {
+    content: "";
+    position: absolute;
+    bottom: 0;
+    width: 60%;
+    aspect-ratio: 1;
+    background: currentColor;
+    border-radius: 50%;
+    left: 10%;
+  }
+  .cloud::after {
+    width: 44%;
+    left: 49%;
+  }
+  .cloud:first-child {
+    top: 29%;
+    left: -11%;
+    transform: scaleX(-1);
+  }
+  .cloud:nth-child(2) {
+    top: 21%;
+    right: -12%;
+    opacity: 0.48;
+  }
+  .cloud:nth-child(3) {
+    left: -9%;
+    bottom: -3%;
+    width: 43vw;
+  }
+  .cloud:nth-child(4) {
+    bottom: -5%;
+    right: -12%;
+    width: 47vw;
+  }
+  .cloud:nth-child(5) {
+    top: 59%;
+    right: -13%;
+    opacity: 0.35;
+  }
+  .cloud:nth-child(6) {
+    top: 52%;
+    left: -16%;
+    opacity: 0.35;
+  }
+  .dark .cloud {
+    color: #4e5d99;
+    opacity: 0.19;
+  }
+  .scenery i {
+    position: absolute;
+    background: #ffb42f;
+    width: 24px;
+    aspect-ratio: 0.82;
+    clip-path: polygon(
+      50% 0,
+      64% 35%,
+      100% 50%,
+      64% 64%,
+      50% 100%,
+      35% 64%,
+      0 50%,
+      35% 35%
+    );
+    left: calc(50% - 353px);
+    top: 17%;
+  }
+  .scenery i:nth-of-type(2) {
+    left: calc(50% - 502px);
+    top: 29%;
+    width: 17px;
+    background: #926eff;
+  }
+  .scenery i:nth-of-type(3) {
+    left: calc(50% + 382px);
+    top: 14%;
+    width: 17px;
+    background: #ad73ff;
+  }
+  .scenery i:nth-of-type(4) {
+    left: calc(50% + 464px);
+    top: 27%;
+  }
+  .scenery i:nth-of-type(5) {
+    left: 13%;
+    top: 77%;
+    width: 32px;
+    background: #ffa7aa;
+  }
+  .scenery i:nth-of-type(6) {
+    left: 83%;
+    top: 79%;
+    background: #9376ff;
+  }
+  .scenery i:nth-of-type(7) {
+    left: 8%;
+    top: 44%;
+    width: 15px;
+    background: white;
+  }
+  .scenery i:nth-of-type(8) {
+    left: 94%;
+    top: 40%;
+    width: 30px;
+    background: white;
+  }
+  header {
+    background: color-mix(in srgb, var(--white) 85%, transparent);
+  }
+  .brand img {
+    box-shadow: 0 4px 10px #3461fa33;
+    border-radius: 12px;
+    transform: rotate(-6deg);
+  }
+  .intro {
+    margin: clamp(32px, 5.7vh, 72px) auto 34px;
+  }
+  .eyebrow {
+    background: var(--white);
+    border: 0;
+    box-shadow: 0 3px 15px #315aba12;
+  }
+  .eyebrow svg {
+    color: #8054e9;
+    fill: #bfa4ff;
+  }
+  h1 {
+    margin: 12px 0 22px;
+  }
+  .intro p,
+  footer {
+    color: color-mix(in srgb, var(--ink) 76%, var(--dim));
+  }
+  em {
+    display: inline-block;
+    position: relative;
+    color: var(--blue);
+  }
+  em svg {
+    position: absolute;
+    width: 101%;
+    height: 23%;
+    left: 0;
+    bottom: -12%;
+    transform: rotate(-2deg);
+  }
+  .star {
+    position: absolute;
+    width: 13%;
+    left: 1%;
+    top: 9%;
+    filter: drop-shadow(0 9px 8px #4659a524);
+    pointer-events: none;
+  }
+  .plane {
+    overflow: visible;
+    top: 6%;
+    right: 0;
+  }
+  .wings {
+    filter: drop-shadow(0 5px 5px #3856f329);
+  }
+  .sky .card {
+    box-shadow:
+      0 12px 30px #42499512,
+      0 4px 0 #7488cf20;
+    border-radius: 25px;
+  }
+  .sky .card:not(.purple) {
+    --accent: #225cec;
+  }
+  .sky .purple {
+    --accent: #783cdf;
+  }
+  .dark .card:not(.purple) {
+    --accent: var(--blue);
+  }
+  .dark .purple {
+    --accent: #c3a3ff;
+  }
+  .drop {
+    background: linear-gradient(
+      160deg,
+      var(--white) -35%,
+      color-mix(in srgb, var(--accent) 9%, var(--white))
+    );
+    border: 2px dashed color-mix(in srgb, var(--accent) 45%, var(--white));
+    transition: 0.2s;
+  }
+  .drop:hover,
+  .drop.drag {
+    background: color-mix(in srgb, var(--accent) 12%, var(--white));
+    border-color: var(--accent);
+  }
+  .drop:has(.done) {
+    border-style: solid;
+    border-color: #41b99e;
+    background: #12bb9410;
+  }
+  .done {
+    background: #0ca37f;
+    color: white;
+    border-radius: 50%;
+    width: 54px;
+    height: 54px;
+  }
+  .done svg {
+    width: 28px;
+    height: 28px;
+  }
+  .drop svg[viewBox="0 0 106 92"] {
+    filter: drop-shadow(0 4px 4px #1c41ad17);
+    transition: transform 0.35s;
+  }
+  .drop:hover svg[viewBox="0 0 106 92"],
+  .drop.drag svg {
+    transform: translateY(-6px) rotate(-7deg) scale(1.1);
+  }
+  .run {
+    background: linear-gradient(115deg, #2365fa, #4645f2 64%, #7132ee);
+    border-radius: 18px;
+    box-shadow:
+      0 5px 0 #3039c9,
+      0 13px 22px #3645dc36;
+    position: relative;
+    overflow: hidden;
+  }
+  .run:active {
+    transform: translateY(4px);
+    box-shadow: 0 1px 0 #3039c9;
+  }
+  .run svg:first-child {
+    fill: #ffdc62;
+    color: #fff4b4;
+  }
+  .run svg:last-child {
+    transition: transform 0.25s;
+  }
+  .run:hover svg:last-child {
+    transform: translateX(5px);
+  }
+  .example {
+    color: var(--blue);
+    font-weight: 650;
+  }
+  .actions {
+    gap: 26px;
+  }
+  footer {
+    margin-top: clamp(32px, 5.5vh, 70px);
+  }
+  .ring {
+    position: relative;
+  }
+  .ring .star {
+    width: 50%;
+    left: 65%;
+    top: -16%;
+  }
+  .ring:has(.star) {
+    background: #11b993;
+  }
+  .summary {
+    background: linear-gradient(120deg, var(--white) 45%, var(--wash));
+  }
+  .criterion:hover {
+    border-color: var(--blue);
+  }
+  :focus-visible {
+    outline: 3px solid var(--blue);
+    outline-offset: 3px;
+  }
+  @media (max-width: 1050px) {
+    .scenery i:nth-of-type(-n + 4) {
+      display: none;
+    }
+    .star {
+      left: -1%;
+    }
+  }
+  @media (max-width: 950px) {
+    .plane {
+      display: block;
+      width: 13%;
+      top: 2%;
+    }
+    .intro .star {
+      width: 11%;
+      top: 4%;
+    }
+  }
+  @media (max-width: 750px) {
+    .intro {
+      margin: 24px auto;
+    }
+    .intro .star {
+      top: -9px;
+      width: 62px;
+      left: 1%;
+    }
+    .plane {
+      width: 62px;
+      top: 0;
+      right: 1%;
+    }
+    .eyebrow {
+      font-size: 11px;
+      padding: 6px 9px;
+    }
+    h1 {
+      font-size: clamp(32px, 7vw, 42px);
+      margin: 20px 0 17px;
+      text-wrap: balance;
+    }
+    .scenery i {
+      display: none;
+    }
+    .intro p {
+      max-width: 340px;
+    }
+    .sky .card {
+      border-radius: 19px;
+    }
+    .actions {
+      margin-top: 24px;
+    }
+    .cloud:nth-child(3),
+    .cloud:nth-child(4) {
+      width: 70vw;
+    }
+  }
+  @media (max-width: 360px) {
+    .intro .star,
+    .plane {
+      width: 44px;
+      top: 0;
+    }
+    .sub {
+      font-size: 11px;
+    }
+    h2 {
+      font-size: 15px;
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .intro .star {
+      animation: bob 4.8s ease-in-out infinite;
+    }
+    .eyes {
+      transform-origin: center;
+      transform-box: fill-box;
+      animation: blink 5s infinite;
+    }
+    .wings {
+      animation: glide 5s ease-in-out infinite;
+    }
+    .plane > path {
+      animation: trail 2s linear infinite;
+    }
+    .scenery i {
+      animation: twinkle 3.6s ease-in-out infinite alternate;
+    }
+    .scenery i:nth-of-type(even) {
+      animation-delay: -2s;
+    }
+    .done,
+    .ring .star {
+      animation: pop 0.45s both;
+    }
+    .sky .card,
+    .report,
+    .paper {
+      animation: arrive 0.36s ease-out both;
+    }
+    .sky .purple {
+      animation-delay: 0.07s;
+    }
+    .run[aria-busy="true"]::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        100deg,
+        transparent 20%,
+        #ffffff42,
+        transparent 80%
+      );
+      animation: sweep 1.6s infinite;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      transition: none !important;
+      animation: none !important;
+    }
+  }
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(9px);
+  }
+}
+@keyframes sweep {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+@keyframes pop {
+  0% {
+    transform: scale(0.55);
+  }
+  65% {
+    transform: scale(1.12);
+  }
+}
+@keyframes blink {
+  0%,
+  95%,
+  100% {
+    transform: scaleY(1);
+  }
+  97% {
+    transform: scaleY(0.1);
+  }
+}
+@keyframes bob {
+  50% {
+    transform: translateY(-7px) rotate(7deg);
+  }
+}
+@keyframes glide {
+  50% {
+    transform: translate(7px, -6px);
+  }
+}
+@keyframes trail {
+  to {
+    stroke-dashoffset: -22;
+  }
+}
+@keyframes twinkle {
+  to {
+    opacity: 0.48;
+    transform: scale(0.72) rotate(15deg);
+  }
+}

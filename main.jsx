@@ -25,6 +25,7 @@ import {
 import "@fontsource-variable/inter";
 import "@fontsource-variable/manrope";
 import "./style.css";
+import "./sky.css";
 import {
   sample,
   draft,
@@ -270,6 +271,57 @@ function Modal({ close, children }) {
     </dialog>
   );
 }
+function Star({ happy }) {
+  return (
+    <svg className="star" viewBox="0 0 152 134" aria-hidden="true">
+      <defs>
+        <linearGradient id="sun" x2=".3" y2="1">
+          <stop stopColor="#fffa9e" />
+          <stop offset=".55" stopColor="#ffe050" />
+          <stop offset="1" stopColor="#ffb136" />
+        </linearGradient>
+      </defs>
+      <g transform="rotate(-13 74 68)">
+        <path
+          d="M64 22Q74 3 84 22l12 23 25 4q22 3 6 19l-18 17 4 25q4 20-15 11l-24-12-24 12q-19 9-15-11l4-25-18-17Q5 52 27 49l25-4Z"
+          fill="#ffa32e"
+          stroke="white"
+          strokeWidth="10"
+          strokeLinejoin="round"
+        />
+        <path
+          transform="translate(0 -4)"
+          d="M64 22Q74 3 84 22l12 23 25 4q22 3 6 19l-18 17 4 25q4 20-15 11l-24-12-24 12q-19 9-15-11l4-25-18-17Q5 52 27 49l25-4Z"
+          fill="url(#sun)"
+          stroke="#ffb727"
+          strokeWidth="2"
+        />
+        <path
+          d="M61 39l8-15M28 53l14-2"
+          stroke="#fffbd0"
+          strokeWidth="6"
+          strokeLinecap="round"
+        />
+        <g fill="#ff8e74">
+          <ellipse cx="49" cy="76" rx="8" ry="5" />
+          <ellipse cx="99" cy="76" rx="8" ry="5" />
+        </g>
+        <g stroke="#292450" strokeWidth="5" strokeLinecap="round" fill="none">
+          {happy ? (
+            <path d="M52 66q5-11 10 0M86 66q5-11 10 0" />
+          ) : (
+            <path className="eyes" d="M57 62v6M91 62v6" strokeWidth="7" />
+          )}
+          <path
+            d={happy ? "M65 74q9 18 18 0Z" : "M67 75q7 9 14 0"}
+            fill={happy ? "#e75172" : "none"}
+            strokeWidth="4"
+          />
+        </g>
+      </g>
+    </svg>
+  );
+}
 function Report({ data, revise, back, update }) {
   const { rows, words, score, prev, doc, ai } = data;
   const [filter, F] = state("All"),
@@ -317,8 +369,9 @@ function Report({ data, revise, back, update }) {
         </button>
       </div>
       <section className="card row summary">
-        <div className="ring" style={{ "--score": score + "%" }}>
+        <div className="ring" key={score} style={{ "--score": score + "%" }}>
           <b>{score}%</b>
+          {score === 100 && <Star happy />}
         </div>
         <div>
           <h2>{doc.name}</h2>
@@ -490,7 +543,17 @@ function App() {
     }
   }
   return (
-    <div className={dark ? "app dark" : "app"}>
+    <div className={(dark ? "app dark" : "app") + (data ? "" : " sky")}>
+      {!data && (
+        <div className="scenery" aria-hidden="true">
+          {Array.from({ length: 6 }, (_, i) => (
+            <div className="cloud" key={i} />
+          ))}
+          {Array.from({ length: 8 }, (_, i) => (
+            <i key={i} />
+          ))}
+        </div>
+      )}
       <header>
         <nav>
           <button className="brand" disabled={!!busy} onClick={reset}>
@@ -560,33 +623,53 @@ function App() {
         ) : (
           <>
             <div className="intro">
+              <Star happy={!!(rubric?.text.trim() && doc?.text.trim())} />
               <div className="eyebrow">
                 <Sparkles />
                 AI-powered assignment checker
               </div>
               <h1>
                 {prev ? "Check your " : "Check before you "}
-                <em>{prev ? "revision." : "submit."}</em>
+                <em>
+                  {prev ? "revision." : "submit."}
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 200 20"
+                    preserveAspectRatio="none"
+                  >
+                    <path
+                      d="M4 16Q90 -3 195 9Q207 13 190 14Q100 9 5 20Q-4 20 4 16"
+                      fill="#ffbf35"
+                    />
+                  </svg>
+                </em>
               </h1>
               <p>
                 {prev
                   ? "Use the same rubric to see what changed since your last check."
-                  : "Compare your assignment against the rubric and catch missing requirements."}
+                  : "Catch missing requirements with an AI check against your rubric."}
               </p>
-              <svg className="plane" viewBox="0 0 210 145" fill="none">
+              <svg
+                className="plane"
+                aria-hidden="true"
+                viewBox="0 0 210 145"
+                fill="none"
+              >
                 <path
                   d="M4 131C105 136 120 54 79 68S88 142 157 52"
-                  stroke="#91afff"
+                  stroke="#6996ff"
                   strokeDasharray="5 6"
                   strokeWidth="2"
                   strokeLinecap="round"
                 />
-                <path
-                  d="M118 32 200 5l-28 74-19-24-13 11 2-22Z"
-                  fill="#a6c5ff"
-                />
-                <path d="m142 44 58-39-48 48-12 13Z" fill="#3262ee" />
-                <path d="M151 51 200 5l-28 74Z" fill="#648dff" />
+                <g className="wings">
+                  <path
+                    d="M118 32 200 5l-28 74-19-24-13 11 2-22Z"
+                    fill="#85beff"
+                  />
+                  <path d="m142 44 58-39-48 48-12 13Z" fill="#3262ee" />
+                  <path d="M151 51 200 5l-28 74Z" fill="#427aff" />
+                </g>
               </svg>
             </div>
             <div className="grid">
@@ -616,6 +699,7 @@ function App() {
             <div className="actions">
               <button
                 className="primary run"
+                aria-busy={!!busy}
                 disabled={!!busy}
                 onClick={() => check(rubric, doc)}
               >
